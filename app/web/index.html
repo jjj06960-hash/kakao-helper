@@ -1,0 +1,536 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="kh-token" content="__KH_TOKEN__">
+<title>카톡도우미</title>
+<style>
+:root {
+  --bg: #f2f4f6; --card: #fff; --text: #191f28; --sub: #6b7684; --faint: #8b95a1; --line: #e5e8eb;
+  --blue: #3182f6; --blue-dark: #1b64da; --blue-weak: #e8f3ff; --red: #f04452; --red-weak: #ffeef0;
+  --green: #0a9e6b; --green-weak: #e5f7ef; --amber: #c27c00; --amber-weak: #fff5e0; --r: 16px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--text); font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif; -webkit-font-smoothing: antialiased; }
+main { max-width: 760px; margin: 0 auto; padding: 28px 20px 64px; }
+header { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+h1 { font-size: 24px; margin: 0; letter-spacing: -0.02em; }
+h2 { font-size: 17px; margin: 0; letter-spacing: -0.01em; }
+h3 { font-size: 16px; margin: 0; }
+p { margin: 0; }
+.sub { color: var(--sub); font-size: 14px; }
+.faint { color: var(--faint); font-size: 13px; }
+.pill { display: inline-block; font-size: 12.5px; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: var(--green-weak); color: var(--green); white-space: nowrap; }
+.pill.warn { background: var(--red-weak); color: var(--red); }
+.pill.wait { background: var(--amber-weak); color: var(--amber); }
+.pill.off { background: var(--bg); color: var(--sub); }
+section { margin-top: 26px; }
+.head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 4px 10px; }
+.card { background: var(--card); border-radius: var(--r); padding: 20px; margin-bottom: 12px; }
+button { font: inherit; font-size: 14px; font-weight: 600; border: 0; border-radius: 10px; padding: 9px 14px; cursor: pointer; background: var(--bg); color: var(--text); }
+button:hover { filter: brightness(0.97); }
+button.primary { background: var(--blue); color: #fff; }
+button.primary:hover { background: var(--blue-dark); filter: none; }
+button.soft { background: var(--blue-weak); color: var(--blue-dark); }
+button.danger { background: var(--red-weak); color: var(--red); }
+button.link { background: none; color: var(--blue); padding: 4px 6px; }
+button:disabled { opacity: 0.45; cursor: default; filter: none; }
+.row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.spread { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.steps { list-style: none; margin: 14px 0 0; padding: 0; }
+.steps li { display: flex; gap: 14px; padding: 14px 0; border-top: 1px solid var(--line); align-items: flex-start; }
+.steps li:first-child { border-top: 0; padding-top: 4px; }
+.num { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--bg); color: var(--sub); display: grid; place-items: center; font-weight: 700; font-size: 14px; }
+.num.done { background: var(--green); color: #fff; }
+.num.now { background: var(--blue); color: #fff; }
+.steps .body { flex: 1; min-width: 0; }
+.steps .body p { margin-top: 2px; }
+.steps .act { flex: none; }
+.ready { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; color: var(--sub); font-size: 14px; }
+.ready b { color: var(--text); font-weight: 600; }
+.auto h3 { margin-bottom: 4px; }
+.auto .meta { color: var(--sub); font-size: 14px; }
+.auto .today { margin-top: 10px; font-size: 14px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.auto .btns { margin-top: 14px; display: flex; gap: 8px; flex-wrap: wrap; }
+.switch { position: relative; width: 48px; height: 28px; flex: none; }
+.switch input { opacity: 0; width: 0; height: 0; position: absolute; }
+.switch span { position: absolute; inset: 0; background: #d1d6db; border-radius: 999px; transition: background .15s; cursor: pointer; }
+.switch span::after { content: ""; position: absolute; left: 3px; top: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform .15s; box-shadow: 0 1px 2px rgba(0,0,0,.2); }
+.switch input:checked + span { background: var(--blue); }
+.switch input:checked + span::after { transform: translateX(20px); }
+.empty { text-align: center; padding: 28px 20px; color: var(--sub); }
+.hist { list-style: none; margin: 0; padding: 0; }
+.hist li { padding: 12px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.hist li:first-child { border-top: 0; padding-top: 0; }
+.hist .when { color: var(--faint); font-size: 13px; }
+.probs { margin-top: 4px; color: var(--red); font-size: 13px; }
+#overlay { position: fixed; inset: 0; background: rgba(0,24,51,.28); display: none; align-items: center; justify-content: center; padding: 20px; z-index: 10; }
+#overlay.show { display: flex; }
+.modal { background: #fff; border-radius: 20px; width: 100%; max-width: 520px; max-height: 88vh; display: flex; flex-direction: column; box-shadow: 0 12px 40px rgba(0,0,0,.18); }
+.modal .top { padding: 22px 22px 6px; }
+.modal .mid { padding: 8px 22px; overflow: auto; }
+.modal .bot { padding: 14px 22px 20px; display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+label.field { display: block; margin: 12px 0 0; font-size: 13.5px; color: var(--sub); font-weight: 600; }
+label.field input, label.field select, textarea, input.search { display: block; width: 100%; margin-top: 6px; font: inherit; font-size: 15px; color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: #fff; }
+textarea { resize: vertical; min-height: 96px; }
+input:focus, select:focus, textarea:focus { outline: 2px solid var(--blue-weak); border-color: var(--blue); }
+.two { display: flex; gap: 10px; }
+.two > * { flex: 1; }
+.days { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+.days button { padding: 6px 10px; font-size: 13px; }
+.days button.on { background: var(--blue); color: #fff; }
+.people { list-style: none; margin: 8px 0 0; padding: 0; }
+.people li { display: flex; align-items: center; gap: 10px; padding: 9px 4px; border-top: 1px solid var(--line); cursor: pointer; }
+.people li:first-child { border-top: 0; }
+.people input { width: 18px; height: 18px; accent-color: var(--blue); }
+.people .note { margin-left: auto; font-size: 12.5px; color: var(--amber); }
+.box { background: var(--bg); border-radius: 12px; padding: 12px 14px; font-size: 14px; margin-top: 10px; }
+.msg { font-size: 14px; margin-top: 8px; }
+.msg.err { color: var(--red); }
+#busy { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--text); color: #fff; padding: 12px 18px; border-radius: 14px; font-size: 14px; display: none; z-index: 20; box-shadow: 0 8px 24px rgba(0,0,0,.2); }
+#busy.show { display: block; }
+footer { margin-top: 36px; text-align: center; }
+</style>
+</head>
+<body>
+<main>
+  <header><h1>카톡도우미</h1><span id="pill" class="pill off">확인 중</span></header>
+  <p class="sub">카톡방에 올라온 메시지를 정해진 시간에 고른 친구들에게 자동으로 전달합니다. 모든 정보는 이 맥 안에만 저장됩니다.</p>
+
+  <section id="setup"></section>
+
+  <section>
+    <div class="head"><h2>자동화</h2><button class="soft" id="add">+ 자동화 추가하기</button></div>
+    <div id="autos"></div>
+  </section>
+
+  <section>
+    <div class="head"><h2>최근 기록</h2></div>
+    <div class="card"><ul class="hist" id="hist"></ul></div>
+  </section>
+
+  <footer class="faint">카톡도우미 __KH_VERSION__ · 맥이 켜져 있고 화면 잠금이 풀려 있을 때 보냅니다</footer>
+</main>
+
+<div id="overlay"><div class="modal" id="modal"></div></div>
+<div id="busy"></div>
+
+<script>
+"use strict";
+const TOKEN = document.querySelector('meta[name="kh-token"]').content;
+const DAY_NAMES = { mon: "월", tue: "화", wed: "수", thu: "목", fri: "금", sat: "토", sun: "일" };
+const DAY_KEYS = Object.keys(DAY_NAMES);
+let S = null;          // 마지막 상태
+let FRIENDS = null;    // 친구 목록(필요할 때만 불러옴)
+let working = false;   // 카톡 작업 중(이 화면에서 시작한 것)
+
+const $ = (id) => document.getElementById(id);
+function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+
+async function api(path, body) {
+  const opt = body === undefined
+    ? { headers: { "X-KH-Token": TOKEN } }
+    : { method: "POST", headers: { "X-KH-Token": TOKEN, "Content-Type": "application/json" }, body: JSON.stringify(body) };
+  try {
+    const r = await fetch(path, opt);
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok && data.ok === undefined) data.ok = false;
+    return data;
+  } catch (e) {
+    return { ok: false, message: "카톡도우미와 연결이 끊겼어요. 잠시 뒤 다시 시도해 주세요" };
+  }
+}
+
+function busy(text) {
+  const b = $("busy");
+  b.textContent = text || "";
+  b.classList.toggle("show", !!text);
+}
+
+async function withWork(text, fn) {
+  working = true;
+  busy(text);
+  try { return await fn(); } finally { working = false; busy(""); refresh(); }
+}
+
+function daysText(d) {
+  if (d === "daily") return "매일";
+  if (d === "weekdays") return "평일";
+  if (d === "weekends") return "주말";
+  return (d || []).map((k) => DAY_NAMES[k]).join("·");
+}
+
+// ---------- 그리기 ----------
+
+function render() {
+  if (!S) return;
+  const k = S.kakao || {};
+  const native = k.status !== "blocked" || k.reason !== "native_missing";
+  // 권한이 없으면 카톡 창을 확인할 수 없다. 카톡이 켜져 있으면 1단계는 넘어가고, 권한을 켠 뒤 다시 확인한다.
+  const kakaoOk = !!k.kakaoReady || (!k.trusted && !!k.kakaoRunning);
+  const permOk = !!k.trusted;
+  const friendsOk = S.friends.count > 0;
+  const allOk = native && kakaoOk && permOk && friendsOk;
+
+  const pill = $("pill");
+  if (!native) { pill.className = "pill warn"; pill.textContent = "설치를 다시 해 주세요"; }
+  else if (!permOk || !kakaoOk) { pill.className = "pill warn"; pill.textContent = "설정 필요"; }
+  else if (k.screenLocked) { pill.className = "pill wait"; pill.textContent = "화면 잠김"; }
+  else if (S.busy) { pill.className = "pill wait"; pill.textContent = "카톡 작업 중"; }
+  else { pill.className = "pill"; pill.textContent = "준비됨"; }
+
+  // 시작하기
+  const setup = $("setup");
+  if (allOk) {
+    setup.innerHTML = '<div class="card ready"><span>카카오톡 <b>✓</b></span><span>권한 <b>✓</b></span>' +
+      '<span>친구 <b>' + S.friends.count + '명</b> <span class="faint">(' + esc(S.friends.updated) + ')</span></span>' +
+      '<button class="link" data-act="friends">친구 다시 불러오기</button></div>';
+  } else {
+    const steps = [];
+    const now = !kakaoOk ? 1 : !permOk ? 2 : 3;
+    let kakaoBody, kakaoAct = "";
+    if (!native) { kakaoBody = "<h3>설치가 덜 됐어요</h3><p class=\"sub\">설치 명령을 다시 실행해 주세요.</p>"; }
+    else if (k.kakaoInstalled === false) { kakaoBody = "<h3>카카오톡 설치</h3><p class=\"sub\">맥용 카카오톡을 설치하고 로그인해 주세요.</p>"; kakaoAct = '<button class="primary" data-act="install">App Store 열기</button>'; }
+    else if (!kakaoOk) { kakaoBody = "<h3>카카오톡 켜기</h3><p class=\"sub\">카카오톡을 켜고 로그인해 주세요. 카카오톡 창이 닫혀 있으면 열어 주세요.</p>"; kakaoAct = '<button class="primary" data-act="kakao">카카오톡 열기</button>'; }
+    else { kakaoBody = "<h3>카카오톡</h3><p class=\"sub\">준비됐어요.</p>"; }
+    steps.push([1, kakaoOk, kakaoBody, kakaoAct]);
+
+    let permBody, permAct = "";
+    if (permOk) { permBody = "<h3>권한</h3><p class=\"sub\">켜져 있어요.</p>"; }
+    else if (S.guide && S.guide.running) {
+      permBody = "<h3>권한 켜는 중</h3><p class=\"sub\">안내 창의 <b>카톡도우미</b> 아이콘을 설정 화면 목록으로 끌어다 놓고, 지문이나 암호로 확인해 주세요. 켜지면 저절로 다음으로 넘어가요. ‘화면 기록’ 권한은 필요 없어요.</p>";
+      permAct = '<button data-act="guide">안내 다시 열기</button>';
+    } else {
+      permBody = "<h3>권한 켜기</h3><p class=\"sub\">카톡도우미가 카카오톡 창을 다룰 수 있게 권한을 한 번 켜 주세요. 설정 화면과 안내 창이 함께 열려요. 화면을 녹화하거나 대화를 밖으로 보내지 않아요.</p>";
+      permAct = '<button class="primary" data-act="guide"' + (kakaoOk ? "" : " disabled") + ">권한 켜기</button>";
+    }
+    steps.push([2, permOk, permBody, permAct]);
+
+    const fBody = friendsOk
+      ? "<h3>친구 목록</h3><p class=\"sub\">" + S.friends.count + "명을 불러왔어요.</p>"
+      : "<h3>친구 목록 불러오기</h3><p class=\"sub\">받는 사람을 고를 수 있게 카톡 친구 이름을 불러옵니다. 이 맥 안에만 저장돼요.</p>";
+    const fAct = '<button class="' + (friendsOk ? "" : "primary") + '" data-act="friends"' + (kakaoOk && permOk ? "" : " disabled") + ">" + (friendsOk ? "다시 불러오기" : "불러오기") + "</button>";
+    steps.push([3, friendsOk, fBody, fAct]);
+
+    setup.innerHTML = '<div class="card"><h2>시작하기</h2><p class="sub">처음 한 번만 하면 됩니다.</p><ol class="steps">' +
+      steps.map(([n, done, body, act]) => '<li><div class="num ' + (done ? "done" : n === now ? "now" : "") + '">' + (done ? "✓" : n) +
+        '</div><div class="body">' + body + '</div><div class="act">' + act + "</div></li>").join("") + "</ol></div>";
+  }
+
+  // 자동화
+  const autos = $("autos");
+  if (!S.automations.length) {
+    autos.innerHTML = '<div class="card empty">자동화가 없어요. ‘자동화 추가하기’를 눌러 만들어 보세요.</div>';
+  } else {
+    autos.innerHTML = S.automations.map(autoCard).join("");
+  }
+
+  // 기록
+  const hist = $("hist");
+  if (!S.history.length) {
+    hist.innerHTML = '<li class="faint">아직 기록이 없어요.</li>';
+  } else {
+    hist.innerHTML = S.history.map((h) => {
+      const tag = h.dry ? "미리 점검" : h.manual ? "직접 보냄" : "예약";
+      const probs = h.problems ? Object.entries(h.problems).map(([n, s]) => esc(n) + "(" + esc(s) + ")").join(", ") : "";
+      return '<li><div class="when">' + esc(h.at) + " · " + tag + " · " + esc(h.name) + "</div><div>" + esc(h.note) + "</div>" +
+        (probs ? '<div class="probs">확인 필요: ' + probs + "</div>" : "") + "</li>";
+    }).join("");
+  }
+}
+
+function autoCard(a) {
+  const t = a.today || {};
+  const n = a.recipients.length;
+  let state;
+  if (!a.enabled) state = '<span class="pill off">꺼짐</span>';
+  else if (!n) state = '<span class="pill warn">받는 사람 없음</span>';
+  else if (!a.dueToday && !t.status) state = '<span class="pill off">오늘은 쉬는 날 · ' + esc(a.nextDay) + " " + esc(a.schedule.time) + "</span>";
+  else if (t.status === "done") state = '<span class="pill">오늘 보냄</span>';
+  else if (t.status === "partial") state = '<span class="pill wait">일부만 보냄</span>';
+  else if (t.status === "waiting") state = '<span class="pill wait">기다리는 중</span>';
+  else if (t.status === "error") state = '<span class="pill warn">다시 시도 예정</span>';
+  else if (t.status === "stopped" || t.status === "missed") state = '<span class="pill warn">오늘은 못 보냄</span>';
+  else state = '<span class="pill off">' + (a.nextDay && a.nextDay !== "오늘" ? esc(a.nextDay) + " " : "") + esc(a.schedule.time) + " 예정</span>";
+  let todayLine = t.note ? esc(t.note) : "";
+  if (t.last) todayLine = esc(t.last.slice(11)) + " · " + todayLine;
+  if (t.nextAt && a.enabled) todayLine += ' <span class="faint">(다음 확인 ' + esc(t.nextAt) + ")</span>";
+  const who = n ? a.recipients.slice(0, 3).map(esc).join(", ") + (n > 3 ? " 외 " + (n - 3) + "명" : "") : "아직 안 골랐어요";
+  return '<div class="card auto" data-id="' + esc(a.id) + '">' +
+    '<div class="spread"><div><h3>' + esc(a.name) + "</h3>" +
+    '<p class="meta">' + daysText(a.schedule.days) + " " + esc(a.schedule.time) + " · ‘" + esc(a.source.room) + "’에 " + esc(a.source.sender) +
+    "님이 " + esc(a.window.from) + "~" + esc(a.window.to) + "에 올린 메시지</p>" +
+    '<p class="meta">받는 사람 ' + n + "명: " + who + "</p></div>" +
+    '<label class="switch" title="자동 보내기"><input type="checkbox" data-act="toggle"' + (a.enabled ? " checked" : "") + "><span></span></label></div>" +
+    '<div class="today">' + state + (todayLine ? "<span>" + todayLine + "</span>" : "") + "</div>" +
+    '<div class="btns"><button class="soft" data-act="pick">받는 사람 고르기</button><button data-act="dry"' + (n ? "" : " disabled") + ">미리 점검</button>" +
+    '<button data-act="send"' + (n ? "" : " disabled") + '>지금 보내기</button><button data-act="edit">설정</button></div></div>';
+}
+
+// ---------- 창(모달) ----------
+
+function openModal(html) { $("modal").innerHTML = html; $("overlay").classList.add("show"); }
+function closeModal() { $("overlay").classList.remove("show"); $("modal").innerHTML = ""; }
+$("overlay").addEventListener("mousedown", (e) => { if (e.target.id === "overlay" && !working) closeModal(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !working) closeModal(); });
+
+function resultModal(title, res) {
+  const probs = res.problems ? Object.entries(res.problems) : [];
+  openModal('<div class="top"><h2>' + esc(title) + '</h2></div><div class="mid"><p class="msg' + (res.ok === false && !probs.length ? " err" : "") + '">' +
+    esc(res.note || res.message || "") + "</p>" +
+    (probs.length ? '<div class="box"><b>확인이 필요한 사람</b><br>' + probs.map(([n, s]) => esc(n) + " — " + esc(s)).join("<br>") +
+      '<p class="faint" style="margin-top:6px">친구 목록에 없거나 같은 이름이 여럿이면 카톡에서 친구 이름을 바꾸거나 받는 사람을 다시 골라 주세요.</p></div>' : "") +
+    '</div><div class="bot"><button class="primary" data-m="close">확인</button></div>');
+}
+
+function findAuto(id) { return S.automations.find((a) => a.id === id); }
+
+async function loadFriends() {
+  FRIENDS = await api("/api/friends");
+  return FRIENDS;
+}
+
+async function pickModal(a) {
+  const f = await loadFriends();
+  const names = f.names || [];
+  const dups = new Set(f.duplicates || []);
+  const chosen = new Set(a.recipients);
+  let onlyChosen = false;
+  const missing = a.recipients.filter((n) => !names.includes(n));
+  openModal('<div class="top"><h2>받는 사람 고르기</h2><p class="sub">' + esc(a.name) + '</p>' +
+    '<input class="search" id="q" placeholder="이름 검색" autocomplete="off"></div>' +
+    '<div class="mid"><div class="spread"><label class="row sub"><input type="checkbox" id="only"> 고른 사람만 보기</label>' +
+    '<span class="row"><b id="cnt"></b><button class="link" id="none">모두 해제</button></span></div>' +
+    (names.length ? "" : '<div class="box">친구 목록이 비어 있어요. 위의 ‘친구 목록 불러오기’를 먼저 해 주세요.</div>') +
+    '<ul class="people" id="list"></ul><p class="faint" id="more"></p></div>' +
+    '<div class="bot"><button data-m="close">취소</button><button class="primary" id="savePick">저장</button></div>');
+  const draw = () => {
+    const q = $("q").value.trim();
+    let pool = missing.concat(names);
+    if (onlyChosen) pool = pool.filter((n) => chosen.has(n));
+    if (q) pool = pool.filter((n) => n.includes(q));
+    const shown = pool.slice(0, 400);
+    $("list").innerHTML = shown.map((n) => {
+      const note = missing.includes(n) ? "친구 목록에 없음" : dups.has(n) ? "같은 이름 여럿 · 보낼 때 건너뜀" : "";
+      return '<li data-name="' + esc(n) + '"><input type="checkbox"' + (chosen.has(n) ? " checked" : "") + "><span>" + esc(n) + "</span>" +
+        (note ? '<span class="note">' + note + "</span>" : "") + "</li>";
+    }).join("") || '<li class="faint">찾는 이름이 없어요.</li>';
+    $("more").textContent = pool.length > shown.length ? "이름을 검색하면 나머지 " + (pool.length - shown.length) + "명도 볼 수 있어요." : "";
+    $("cnt").textContent = chosen.size + "명 고름";
+  };
+  $("q").addEventListener("input", draw);
+  $("only").addEventListener("change", (e) => { onlyChosen = e.target.checked; draw(); });
+  $("none").addEventListener("click", () => { chosen.clear(); draw(); });
+  $("list").addEventListener("click", (e) => {
+    const li = e.target.closest("li[data-name]");
+    if (!li) return;
+    const n = li.dataset.name;
+    if (chosen.has(n)) chosen.delete(n); else chosen.add(n);
+    li.querySelector("input").checked = chosen.has(n);
+    $("cnt").textContent = chosen.size + "명 고름";
+  });
+  $("savePick").addEventListener("click", async () => {
+    const keep = missing.filter((n) => chosen.has(n));
+    const list = keep.concat(names.filter((n) => chosen.has(n)));
+    const r = await api("/api/automations/save", { automation: Object.assign({}, a, { recipients: list }) });
+    if (r.ok) { closeModal(); refresh(); } else alertModal(r.message);
+  });
+  draw();
+  $("q").focus();
+}
+
+function alertModal(text) {
+  openModal('<div class="top"><h2>확인해 주세요</h2></div><div class="mid"><p class="msg">' + esc(text) +
+    '</p></div><div class="bot"><button class="primary" data-m="close">확인</button></div>');
+}
+
+function editModal(a, isNew) {
+  const d = a.schedule.days;
+  const mode = Array.isArray(d) ? "custom" : d;
+  const picked = new Set(Array.isArray(d) ? d : []);
+  openModal('<div class="top"><h2>' + (isNew ? "자동화 만들기" : "설정") + '</h2></div><div class="mid">' +
+    '<label class="field">이름<input id="f-name" maxlength="40" value="' + esc(a.name) + '"></label>' +
+    '<label class="field">카톡방 이름(카톡에 보이는 그대로)<input id="f-room" maxlength="100" value="' + esc(a.source.room) + '"></label>' +
+    '<label class="field">보낸 사람(이름 일부만 써도 돼요)<input id="f-sender" maxlength="50" value="' + esc(a.source.sender) + '"></label>' +
+    '<div class="two"><label class="field">메시지 시간대 시작<input id="f-from" type="time" value="' + esc(a.window.from) + '"></label>' +
+    '<label class="field">끝<input id="f-to" type="time" value="' + esc(a.window.to) + '"></label></div>' +
+    '<label class="field">보내기 시작하는 시간<input id="f-time" type="time" value="' + esc(a.schedule.time) + '"></label>' +
+    '<p class="faint" style="margin-top:6px">이 시간에 메시지가 아직 없으면 시간대가 끝날 때까지 10분마다 다시 확인해요.</p>' +
+    '<label class="field">요일<select id="f-days"><option value="daily">매일</option><option value="weekdays">평일(월~금)</option>' +
+    '<option value="weekends">주말</option><option value="custom">직접 고르기</option></select></label>' +
+    '<div class="days" id="f-daylist"></div><p class="msg err" id="f-err"></p></div>' +
+    '<div class="bot">' + (!isNew && !a.builtin ? '<button class="danger" id="f-del" style="margin-right:auto">삭제</button>' : "") +
+    '<button data-m="close">취소</button><button class="primary" id="f-save">저장</button></div>');
+  $("f-days").value = mode;
+  const drawDays = () => {
+    const custom = $("f-days").value === "custom";
+    $("f-daylist").innerHTML = custom ? DAY_KEYS.map((k) => '<button data-day="' + k + '" class="' + (picked.has(k) ? "on" : "") + '">' + DAY_NAMES[k] + "</button>").join("") : "";
+  };
+  $("f-days").addEventListener("change", drawDays);
+  $("f-daylist").addEventListener("click", (e) => {
+    const k = e.target.dataset && e.target.dataset.day;
+    if (!k) return;
+    if (picked.has(k)) picked.delete(k); else picked.add(k);
+    drawDays();
+  });
+  drawDays();
+  $("f-save").addEventListener("click", async () => {
+    const mode = $("f-days").value;
+    const next = Object.assign({}, a, {
+      name: $("f-name").value, source: { room: $("f-room").value, sender: $("f-sender").value },
+      window: { from: $("f-from").value, to: $("f-to").value },
+      schedule: { time: $("f-time").value, days: mode === "custom" ? DAY_KEYS.filter((k) => picked.has(k)) : mode },
+    });
+    const r = await api("/api/automations/save", { automation: next });
+    if (!r.ok) { $("f-err").textContent = r.message; return; }
+    closeModal();
+    await refresh();
+    if (isNew) { const saved = findAuto(r.automation.id); if (saved) pickModal(saved); }
+  });
+  const del = $("f-del");
+  if (del) del.addEventListener("click", () => {
+    openModal('<div class="top"><h2>자동화를 지울까요?</h2></div><div class="mid"><p class="msg">‘' + esc(a.name) +
+      '’ 자동화를 지웁니다. 지난 기록은 남아요.</p></div><div class="bot"><button data-m="close">취소</button><button class="danger" id="really">지우기</button></div>');
+    $("really").addEventListener("click", async () => { await api("/api/automations/delete", { id: a.id }); closeModal(); refresh(); });
+  });
+}
+
+function aiPrompt(wish) {
+  return [
+    "카톡도우미 자동화 설정을 만들어 주세요.",
+    "",
+    "카톡도우미가 하는 일: 정해진 카톡방에 특정 사람이 올린 메시지(글·사진·파일)를 정해진 요일·시간에 내가 고른 친구들에게 1:1로 전달합니다(카톡의 '공유' 기능).",
+    "",
+    "아래 형식의 JSON 하나로만 답해 주세요.",
+    '{"name":"짧은 이름","kind":"forward","source":{"room":"카톡방 이름","sender":"보낸 사람 이름"},"window":{"from":"HH:MM","to":"HH:MM"},"schedule":{"time":"HH:MM","days":"daily"},"recipients":[]}',
+    "- source.room: 카톡방 이름(카톡에 보이는 그대로). source.sender: 메시지를 올리는 사람(이름 일부도 됨).",
+    "- window: 전달할 메시지가 올라오는 시간대. 그날 이 시간대에 올라온 메시지만 전달합니다.",
+    "- schedule.time: 보내기 시작할 시간(window 안). 그때 메시지가 없으면 window가 끝날 때까지 10분마다 다시 확인합니다.",
+    '- schedule.days: "daily"(매일), "weekdays"(평일), "weekends"(주말), 또는 ["mon","wed","fri"]처럼 요일 목록.',
+    "- recipients는 비워 두세요. 받는 사람은 카톡도우미 화면에서 고릅니다.",
+    "- 시간은 24시간 형식(예: 13:10)으로 적어 주세요.",
+    "- 이 형식으로 할 수 없는 요청이면 JSON 대신 무엇이 안 되는지 한 줄로 알려 주세요.",
+    "- 이 맥에서 명령을 실행할 수 있는 AI라면, JSON을 파일로 저장하고 다음 명령으로 바로 추가해도 됩니다: \"$HOME/Library/Application Support/KakaoHelper/kh\" add 파일경로",
+    "",
+    "원하는 자동화: " + wish,
+  ].join("\n");
+}
+
+function addModal() {
+  openModal('<div class="top"><h2>자동화 추가하기</h2><p class="sub">원하는 걸 말로 적으면 Claude나 ChatGPT가 설정을 만들어 줍니다.</p></div><div class="mid">' +
+    '<label class="field">1. 원하는 자동화<textarea id="wish" placeholder="예) 평일 오후 1시쯤 GA채널 전체방에 혁신봇이 올리는 공지를 1시 10분에 우리 팀원들에게 전달해 줘"></textarea></label>' +
+    '<div class="row" style="margin-top:10px"><button class="primary" data-ai="claude">Claude에서 만들기</button><button class="primary" data-ai="chatgpt">ChatGPT에서 만들기</button>' +
+    '<button class="link" data-ai="copy">요청문 복사</button></div>' +
+    '<p class="faint" style="margin-top:8px">친구 이름은 AI에 보내지 않아요. 받는 사람은 마지막에 여기서 고릅니다.</p>' +
+    '<label class="field" style="margin-top:18px">2. AI 답을 그대로 붙여넣기<textarea id="answer" placeholder="AI가 준 답 전체를 붙여넣으세요"></textarea></label>' +
+    '<p class="msg err" id="a-err"></p><div id="preview"></div></div>' +
+    '<div class="bot"><button class="link" id="manual" style="margin-right:auto">AI 없이 직접 만들기</button><button data-m="close">닫기</button><button class="primary" id="check">확인</button></div>');
+  $("modal").addEventListener("click", async (e) => {
+    const ai = e.target.dataset && e.target.dataset.ai;
+    if (!ai) return;
+    const wish = $("wish").value.trim();
+    if (!wish) { $("a-err").textContent = "원하는 자동화를 먼저 적어 주세요."; $("wish").focus(); return; }
+    $("a-err").textContent = "";
+    const prompt = aiPrompt(wish);
+    if (ai === "copy") { await copyText(prompt); e.target.textContent = "복사했어요"; return; }
+    const url = ai === "claude" ? "https://claude.ai/new?q=" + encodeURIComponent(prompt) : "https://chatgpt.com/?q=" + encodeURIComponent(prompt);
+    window.open(url, "_blank");
+  });
+  $("manual").addEventListener("click", () => editModal({
+    id: "", name: "", kind: "forward", enabled: false, source: { room: "", sender: "" },
+    window: { from: "08:00", to: "11:00" }, schedule: { time: "08:20", days: "daily" }, recipients: [],
+  }, true));
+  $("check").addEventListener("click", async () => {
+    const r = await api("/api/automations/validate", { text: $("answer").value });
+    if (!r.ok) { $("a-err").textContent = r.message; $("preview").innerHTML = ""; return; }
+    $("a-err").textContent = "";
+    const a = r.automation;
+    $("preview").innerHTML = '<div class="box"><b>' + esc(a.name) + "</b><br>" + daysText(a.schedule.days) + " " + esc(a.schedule.time) +
+      " · ‘" + esc(a.source.room) + "’에 " + esc(a.source.sender) + "님이 " + esc(a.window.from) + "~" + esc(a.window.to) + "에 올린 메시지</div>";
+    const btn = $("check");
+    btn.textContent = "추가하고 받는 사람 고르기";
+    btn.replaceWith(btn.cloneNode(true));
+    $("check").addEventListener("click", async () => {
+      const s = await api("/api/automations/save", { automation: a });
+      if (!s.ok) { $("a-err").textContent = s.message; return; }
+      closeModal();
+      await refresh();
+      const saved = findAuto(s.automation.id);
+      if (saved) pickModal(saved);
+    });
+  });
+  $("wish").focus();
+}
+
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return; } catch (e) { /* 아래 방법으로 */ }
+  const t = document.createElement("textarea");
+  t.value = text; document.body.appendChild(t); t.select();
+  try { document.execCommand("copy"); } finally { t.remove(); }
+}
+
+function sendModal(a) {
+  openModal('<div class="top"><h2>지금 보낼까요?</h2></div><div class="mid"><p class="msg">오늘 ‘' + esc(a.source.room) + "’에 " + esc(a.source.sender) +
+    "님이 " + esc(a.window.from) + "~" + esc(a.window.to) + "에 올린 메시지를 받는 사람 <b>" + a.recipients.length +
+    "명</b>에게 1:1로 보냅니다. 오늘 이미 보낸 사람은 건너뜁니다.</p>" +
+    '<p class="faint" style="margin-top:8px">보내는 동안 카톡 창이 잠깐 열렸다 닫혀요. 끝날 때까지 카톡을 건드리지 말아 주세요.</p></div>' +
+    '<div class="bot"><button data-m="close">취소</button><button class="primary" id="go">보내기</button></div>');
+  $("go").addEventListener("click", async () => {
+    closeModal();
+    const r = await withWork("카톡으로 보내는 중이에요. 끝날 때까지 카톡을 건드리지 말아 주세요", () => api("/api/automations/run", { id: a.id, dryRun: false }));
+    resultModal(r.ok ? "보냈어요" : "확인해 주세요", r);
+  });
+}
+
+// ---------- 버튼 ----------
+
+document.addEventListener("click", async (e) => {
+  const m = e.target.closest("[data-m]");
+  if (m && m.dataset.m === "close") { closeModal(); return; }
+  const el = e.target.closest("[data-act]");
+  if (!el || working) return;
+  const act = el.dataset.act;
+  const card = el.closest(".auto");
+  const a = card ? findAuto(card.dataset.id) : null;
+  if (act === "kakao") { await api("/api/kakao/open", {}); setTimeout(refresh, 1500); }
+  else if (act === "install") { await api("/api/kakao/install", {}); }
+  else if (act === "guide") { await api("/api/permissions/guide", {}); refresh(); }
+  else if (act === "friends") {
+    const r = await withWork("카톡 친구 목록을 불러오는 중이에요", () => api("/api/friends/refresh", {}));
+    if (!r.ok) alertModal(r.message || "불러오지 못했어요");
+    else if (r.duplicates) alertModal("친구 " + r.count + "명을 불러왔어요. 이름이 같은 친구가 " + r.duplicates + "쌍 있어요. 같은 이름은 보낼 때 건너뛰니, 필요하면 카톡에서 친구 이름을 바꿔 주세요.");
+  }
+  else if (act === "pick" && a) pickModal(a);
+  else if (act === "edit" && a) editModal(a, false);
+  else if (act === "send" && a) sendModal(a);
+  else if (act === "dry" && a) {
+    const r = await withWork("미리 점검 중이에요. 받는 사람만 골라 보고 보내지 않고 취소해요", () => api("/api/automations/run", { id: a.id, dryRun: true }));
+    resultModal("미리 점검 결과", r);
+  }
+});
+
+document.addEventListener("change", async (e) => {
+  if (e.target.dataset.act !== "toggle") return;
+  const card = e.target.closest(".auto");
+  const a = card && findAuto(card.dataset.id);
+  if (!a) return;
+  if (e.target.checked && !a.recipients.length) { e.target.checked = false; pickModal(a); return; }
+  const r = await api("/api/automations/save", { automation: Object.assign({}, a, { enabled: e.target.checked }) });
+  if (!r.ok) alertModal(r.message);
+  refresh();
+});
+
+$("add").addEventListener("click", addModal);
+
+async function refresh() {
+  const s = await api("/api/state");
+  if (s && s.automations) { S = s; render(); }
+}
+
+refresh();
+setInterval(() => { if (document.visibilityState === "visible" && !working) refresh(); }, 4000);
+</script>
+</body>
+</html>
